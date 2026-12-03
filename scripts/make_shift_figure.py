@@ -7,6 +7,7 @@ import argparse
 import csv
 import json
 import math
+import re
 from pathlib import Path
 
 import matplotlib
@@ -57,6 +58,14 @@ def read_runs(specs):
         if model_id not in MODELS or model_id in runs:
             raise ValueError(f"Use distinct labels from {list(MODELS)}: {model_id}")
         raw = json.loads(Path(path).read_text())
+        run_id = raw.get("run_id")
+        if run_id and run_id != model_id:
+            # Standalone evaluations default to the checkpoint stem.
+            checkpoint_stem = Path(raw.get("checkpoint", "")).stem
+            if run_id != checkpoint_stem or re.fullmatch(r"E[0-9]+[a-z]?", run_id):
+                raise ValueError(
+                    f"{path}: label {model_id!r} conflicts with stored run_id {run_id!r}"
+                )
         indexed = {(c["left"], c["right"]): c for c in raw["conditions"]}
         if not raw["complete_split"] or set(indexed) != EXPECTED or len(raw["conditions"]) != 9:
             raise ValueError(f"{path}: need a complete split with nine distinct paired conditions")
