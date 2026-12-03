@@ -474,7 +474,9 @@ class WindowedEMGDataset(torch.utils.data.Dataset):
         assert self.left_padding >= 0 and self.right_padding >= 0
 
     def __len__(self) -> int:
-        return int(max(self.session_length - self.window_length, 0) // self.stride + 1)
+        if self.session_length < self.window_length:
+            return 0
+        return int((self.session_length - self.window_length) // self.stride + 1)
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
         # Lazy init `EMGSessionData` per dataloading worker
