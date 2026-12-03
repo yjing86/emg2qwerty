@@ -12,7 +12,13 @@ How much does changing wristband placement affect a typing decoder? We replayed 
 
 E1 and E5 made 1,059 and 1,058 character errors on the original 4,627-character recording. Across eight simulated placements, enabling both mechanisms reduced mean character error rate (CER) by **13.03 percentage points**. The training-time shift accounted for most of that reduction in both comparisons where the averaging setting was held fixed. This study used one participant, one held-out test session, and one training seed. Physical changes in skin contact were outside the experiment.
 
+**GRU follow-up (E2b, added after the test freeze).** E2 did not learn to emit characters within 40 epochs. Adding layer normalization on the GRU input and gradient-norm clipping at 1.0, with everything else unchanged, brought its clean test CER from 85.56% to **27.60%** and its mean shifted CER to 31.71%. E1 remains best. E2b was designed after seeing the frozen results and trained on an L4 instead of a T4, so it is reported separately. [Follow-up table](results/test/gru_followup.csv)
+
+![Clean validation CER per epoch for the TDS model, the original GRU and the GRU with LayerNorm and clipping](results/test/gru_followup.png)
+
 ![Character error rate for all five models at electrode offsets from minus two to plus two on the left and right wrists](results/test/shifts.png)
+
+[Final report (PDF)](report/ECE247A_final_project_report.pdf)
 
 To repeat the experiment on a CUDA GPU, follow the environment, data audit, training and checkpoint-freeze steps. The tables include all five models and all 45 test conditions. [Reproduction guide](REPRODUCE.md) · [Model results](results/test/model_summary.csv) · [Errors by model and shift](results/test/condition_counts.csv)
 

@@ -30,7 +30,12 @@ RUNS = {
     "E3": ("tds_conv_ctc", False, True),
     "E4": ("tds_conv_ctc", True, False),
     "E5": ("tds_conv_ctc", False, False),
+    # Follow-up after the frozen primary study: E2 with LayerNorm on the GRU input
+    # and gradient-norm clipping. It has its own output directory and freeze.
+    "E2b": ("gru_ctc", True, True),
 }
+PRIMARY = ("E1", "E2", "E3", "E4", "E5")
+EXTRA_OVERRIDES = {"E2b": ["+module.input_layernorm=true", "+trainer.gradient_clip_val=1.0"]}
 CONDITIONS = [(0, 0), *((i, 0) for i in (-2, -1, 1, 2)), *((0, i) for i in (-2, -1, 1, 2))]
 EVAL_SOURCES = (
     "emg2qwerty/charset.py", "emg2qwerty/data.py", "emg2qwerty/decoder.py",
@@ -82,6 +87,7 @@ def training_overrides(args, run_id, run_dir):
         "+trainer.logger._target_=pytorch_lightning.loggers.CSVLogger",
         f"+trainer.logger.save_dir={run_dir}", "+trainer.logger.name=curves",
         "+trainer.log_every_n_steps=1",
+        *EXTRA_OVERRIDES.get(run_id, []),
     ]
 
 
@@ -192,6 +198,10 @@ def training_protocol(run_id, seed, path):
             or tuple(cfg.module.mlp_offsets) != ((-1, 0, 1) if pooling else (0,))
             or cfg.evaluate_test or cfg.monitor_metric != "val/CER" or cfg.monitor_mode != "min"):
         raise ValueError(f"Run {run_id} does not match its planned model, seed or selection settings")
+    followup = run_id in EXTRA_OVERRIDES
+    if (bool(cfg.module.get("input_layernorm", False)) != followup
+            or (cfg.trainer.get("gradient_clip_val") == 1.0) != followup):
+        raise ValueError(f"Run {run_id} has the wrong GRU normalisation or gradient clipping")
     transforms = OmegaConf.to_container(cfg.transforms.train, resolve=True)
     rotations = [t for t in transforms if t.get("transform", {}).get("_target_", "").endswith(".RandomBandRotation")]
     if len(rotations) != int(rotation):
@@ -233,8 +243,10 @@ def eval_sources():
 
 
 def freeze(args, seed_dir):
-    if args.seed == 0 and set(args.runs) != set(RUNS):
+    if set(args.runs) & set(PRIMARY) and args.seed == 0 and set(args.runs) != set(PRIMARY):
         raise ValueError("The primary seed 0 freeze requires E1 through E5.")
+    if set(args.runs) & set(PRIMARY) and set(args.runs) & set(EXTRA_OVERRIDES):
+        raise ValueError("Freeze follow-up runs in their own output directory.")
     if args.dry_run:
         print(f"Would verify completed validation and freeze {args.runs} in {seed_dir}/freeze.json")
         return
@@ -309,7 +321,7 @@ def main():
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("--output-dir", type=Path, default=REPO / "logs")
     shared.add_argument("--seed", type=int, default=0)
-    shared.add_argument("--runs", nargs="+", choices=RUNS, default=list(RUNS))
+    shared.add_argument("--runs", nargs="+", choices=RUNS, default=list(PRIMARY))
     shared.add_argument("--dry-run", action="store_true", help="Show steps without writing files or running models")
     fit = commands.add_parser("train", parents=[shared])
     ev = commands.add_parser("evaluate", parents=[shared])

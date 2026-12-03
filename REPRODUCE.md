@@ -111,3 +111,19 @@ PY
 ```
 
 CER is 100 times the sum of substitutions, deletions and insertions divided by the reference length. The shifted score in the table is the arithmetic mean of the eight individual shifted CERs. These eight inputs replay one recording. One participant and one training seed limit the scope of the comparison.
+
+## 5. Post-freeze GRU follow-up (E2b)
+
+E2b is E2 with layer normalization on the GRU input and gradient-norm clipping at 1.0. It was added after the primary freeze and uses its own output directory, so it never changes the primary freeze.
+
+```bash
+python -m scripts.run_study train --runs E2b --data-root data --output-dir logs/followup --seed 0 \
+    --accelerator gpu --epochs 40 --batch-size 32 --num-workers 2
+python -m scripts.run_study evaluate --runs E2b --data-root data --output-dir logs/followup --seed 0 \
+    --device cuda --split val
+python -m scripts.run_study freeze --runs E2b --output-dir logs/followup --seed 0
+python -m scripts.run_study evaluate --runs E2b --data-root data --output-dir logs/followup --seed 0 \
+    --device cuda --split test
+```
+
+The reported E2b run trained on an NVIDIA L4 because no T4 was available; the five primary runs used a T4. [Published follow-up table](results/test/gru_followup.csv)

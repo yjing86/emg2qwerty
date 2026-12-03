@@ -291,16 +291,25 @@ class CausalGRUEncoder(nn.Module):
     """
 
     def __init__(
-        self, in_features: int, hidden_size: int, num_layers: int, warmup_frames: int
+        self,
+        in_features: int,
+        hidden_size: int,
+        num_layers: int,
+        warmup_frames: int,
+        input_layernorm: bool = False,
     ) -> None:
         super().__init__()
         if warmup_frames < 0:
             raise ValueError("warmup_frames must be nonnegative.")
         self.left_context = warmup_frames
+        # Optional per-frame LayerNorm on the frontend features (the TDS blocks
+        # normalise internally; the original GRU received unnormalised ReLU outputs).
+        # Identity has no parameters, so earlier checkpoints load unchanged.
+        self.norm = nn.LayerNorm(in_features) if input_layernorm else nn.Identity()
         self.gru = nn.GRU(in_features, hidden_size, num_layers=num_layers)
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         if len(inputs) <= self.left_context:
             raise ValueError("At least one emission frame must follow the GRU warm-up.")
-        sequence, _ = self.gru(inputs)
+        sequence, _ = self.gru(self.norm(inputs))
         return sequence[self.left_context :]

@@ -309,6 +309,7 @@ class GRUCTCModule(_WristCTCModule):
         lr_scheduler: DictConfig,
         decoder: DictConfig,
         mlp_offsets: Sequence[int] = (-1, 0, 1),
+        input_layernorm: bool = False,
     ) -> None:
         super().__init__()
         self.save_hyperparameters()
@@ -319,6 +320,7 @@ class GRUCTCModule(_WristCTCModule):
                 hidden_size,
                 num_layers,
                 emission_warmup_frames,
+                input_layernorm,
             ),
             nn.Linear(hidden_size, charset().num_classes),
             nn.LogSoftmax(dim=-1),
@@ -340,7 +342,7 @@ class GRUCTCModule(_WristCTCModule):
         for start in range(0, len(inputs), chunk_frames):
             segment = inputs[start : start + chunk_frames].to(self.device)
             features = frontend(segment)
-            sequence, state = encoder.gru(features, state)
+            sequence, state = encoder.gru(encoder.norm(features), state)
             first = max(encoder.left_context - start, 0)
             if first < len(sequence):
                 emissions.append(readout(sequence[first:]))

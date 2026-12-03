@@ -1,0 +1,4 @@
+run,parameters,selected_epoch,val_clean_cer,test_clean_cer,test_mean_shifted_cer,test_worst_shifted_cer,clean_S,clean_D,clean_I,N
+E1,5293315,40,21.9982,22.8874,27.4692,35.5522,694,272,93,4627
+E2,1614499,39,76.6947,85.563,86.5193,88.9345,33,3926,0,4627
+E2b,1616035,40,25.0997,27.5989,31.7052,40.8904,889,266,122,4627
