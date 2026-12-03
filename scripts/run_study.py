@@ -1,7 +1,7 @@
 """Train, validate, freeze, and test the paired wrist-EMG study.
 
 Examples (run in the course repository):
-    python -m scripts.run_study train --accelerator gpu
+    python -m scripts.run_study train --accelerator gpu --batch-size 32
     python -m scripts.run_study evaluate --split val --device cuda
     python -m scripts.run_study freeze
     python -m scripts.run_study evaluate --split test --device cuda
